@@ -108,6 +108,8 @@ export default function Contratos({ dbData, setDbData, toast, nav, irA }) {
   const [modalItems, setModalItems]       = useState(false)
   const [editandoCant, setEditandoCant]   = useState(null)
   const [cantEdit, setCantEdit]           = useState('')
+  const [editandoPrecio, setEditandoPrecio] = useState(null)
+  const [precioEdit, setPrecioEdit]       = useState('')
   const [editandoTxt, setEditandoTxt]     = useState(null)   // `${itemId}|ref` o `${itemId}|descripcion`
   const [txtEdit, setTxtEdit]             = useState('')
   const [form, setForm]               = useState(emptyContrato)
@@ -209,6 +211,19 @@ export default function Contratos({ dbData, setDbData, toast, nav, irA }) {
       toast('Cantidad actualizada', 'ok')
     } catch (e) { toast('Error: ' + e.message, 'err') }
     setEditandoCant(null); setCantEdit('')
+  }
+
+  // ── Editar precio unitario (lo que se cobra a la obra) ─────
+  async function guardarPrecio(itemId) {
+    const nuevo = Number(precioEdit)
+    if (isNaN(nuevo) || nuevo < 0) { toast('Precio inválido', 'err'); return }
+    try {
+      const { data, error } = await supabase.from('items_contrato').update({ vr_unitario: nuevo }).eq('id', itemId).select().single()
+      if (error) throw error
+      setDbData(d => ({ ...d, items_contrato: d.items_contrato.map(i => i.id === itemId ? data : i) }))
+      toast('Precio actualizado', 'ok')
+    } catch (e) { toast('Error: ' + e.message, 'err') }
+    setEditandoPrecio(null); setPrecioEdit('')
   }
 
   // ── Editar ref o descripción del ítem ─────────────────────
@@ -598,7 +613,7 @@ export default function Contratos({ dbData, setDbData, toast, nav, irA }) {
           <>
           <div style={{ fontSize: 12, color: refEditable ? C.g5 : C.or, marginBottom: 8 }}>
             {refEditable
-              ? 'Clic en la ref, la descripción o la cantidad para editarlas.'
+              ? 'Clic en la ref, la descripción, la cantidad o el precio para editarlos.'
               : '🔒 Este contrato ya tiene actas: la ref y la descripción quedan bloqueadas para no desconectarlas. La cantidad sí se puede editar.'}
           </div>
           <div style={{ ...card, padding: 0, display: 'block', width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
@@ -639,7 +654,23 @@ export default function Contratos({ dbData, setDbData, toast, nav, irA }) {
                           </span>
                         )}
                       </td>
-                    <td style={{ padding: '9px 12px', textAlign: 'right' }}>{fmt(item.vr_unitario)}</td>
+                    <td style={{ padding: '9px 12px', textAlign: 'right' }}>
+                        {editandoPrecio === item.id ? (
+                          <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end', alignItems: 'center' }}>
+                            <input type="number" value={precioEdit} onChange={e => setPrecioEdit(e.target.value)}
+                              onKeyDown={e => { if (e.key === 'Enter') guardarPrecio(item.id); if (e.key === 'Escape') setEditandoPrecio(null) }}
+                              autoFocus style={{ width: 110, padding: '3px 6px', border: '1px solid #F97316', borderRadius: 4, fontSize: 12, textAlign: 'right' }} />
+                            <button onClick={() => guardarPrecio(item.id)} style={{ background:'#15803D', border:'none', color:'white', borderRadius:4, padding:'3px 8px', cursor:'pointer', fontSize:12 }}>✓</button>
+                            <button onClick={() => setEditandoPrecio(null)} style={{ background:'#D1D1D6', border:'none', borderRadius:4, padding:'3px 8px', cursor:'pointer', fontSize:12 }}>✕</button>
+                          </div>
+                        ) : (
+                          <span onClick={() => { setEditandoPrecio(item.id); setPrecioEdit(String(item.vr_unitario || 0)) }}
+                            title="Clic para editar precio"
+                            style={{ cursor: 'pointer', borderBottom: '1px dashed #C7C7CC', paddingBottom: 1 }}>
+                            {fmt(item.vr_unitario)}
+                          </span>
+                        )}
+                    </td>
                     <td style={{ padding: '9px 12px', textAlign: 'right', fontWeight: 600 }}>{fmt(Number(item.cantidad)*Number(item.vr_unitario))}</td>
                     <td style={{ padding: '9px 6px', textAlign: 'center' }}>
                       <span title="Eliminar ítem" onClick={() => setDelItem(item)}
