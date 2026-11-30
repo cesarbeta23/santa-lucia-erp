@@ -90,9 +90,9 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
       const ir = await supabase.from('items_remision').select('cantidad, item_contrato_id').in('remision_id', ids)
       const icIds = [...new Set((ir.data || []).map(x => x.item_contrato_id))]
       const ic = icIds.length
-        ? await supabase.from('items_contrato').select('id, item_num').in('id', icIds)
+        ? await supabase.from('items_contrato').select('id, bom_item').in('id', icIds)
         : { data: [] }
-      const numPorId = Object.fromEntries((ic.data || []).map(x => [x.id, x.item_num]))
+      const numPorId = Object.fromEntries((ic.data || []).map(x => [x.id, x.bom_item]))
       for (const x of ir.data || []) {
         const k = numPorId[x.item_contrato_id]
         if (!k) { sinMatch += Number(x.cantidad) || 0; continue }
@@ -343,7 +343,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
             </table>
             {despachos.sinMatch > 0 && (
               <div style={{ fontSize: 12, color: C.am, marginTop: 8 }}>
-                Hay {fmt(despachos.sinMatch)} unidades despachadas sin ítem de BOM que coincida (revisar item_num del contrato).
+                Hay {fmt(despachos.sinMatch)} unidades despachadas sin ítem de BOM que coincida (revisar bom_item del contrato).
               </div>
             )}
           </div>
