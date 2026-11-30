@@ -66,6 +66,9 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
   const [importando, setImportando] = useState(false)
   const [archPres, setArchPres] = useState(null)
   const [archBom, setArchBom] = useState(null)
+  const [itemsCont, setItemsCont] = useState([])
+  const [mapeoCambios, setMapeoCambios] = useState({})
+  const [guardandoMapeo, setGuardandoMapeo] = useState(false)
 
   const editable = puedeEditar ? puedeEditar('costos') : true
 
@@ -82,6 +85,15 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
     if (p.error || b.error || rems.error) toast?.('Error cargando Costos por obra', 'err')
     setPres(p.data || [])
     setBom(b.data || [])
+    // Renglones de contrato de esta obra (por proyecto → contrato) para el mapeo al BOM
+    const proyIds = (dbData?.proyectos || [])
+      .filter(p => p.obra_id === id || (p.obras_ids || []).includes(id)).map(p => p.id)
+    const contIds = (dbData?.contratos || []).filter(c => proyIds.includes(c.proyecto_id)).map(c => c.id)
+    const ics = contIds.length
+      ? await supabase.from('items_contrato').select('id, contrato_id, ref, descripcion, unidad, cantidad, bom_item').in('contrato_id', contIds)
+      : { data: [] }
+    setItemsCont(ics.data || [])
+    setMapeoCambios({})
 
     // Despachos: unidades despachadas por ítem de contrato, para cruzar con el BOM
     const ids = (rems.data || []).map(r => r.id)
@@ -104,6 +116,26 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
   }
 
   useEffect(() => { cargar(obraId) }, [obraId])
+
+  // Ítems del BOM de la obra (uno por código), para el desplegable de mapeo
+  const opcionesBom = useMemo(() => {
+    const m = new Map()
+    for (const b of bom) if (!m.has(b.item)) m.set(b.item, b.elemento)
+    return [...m.entries()].sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'es', { numeric: true }))
+  }, [bom])
+
+  async function guardarMapeo() {
+    const ids = Object.keys(mapeoCambios)
+    if (!ids.length) return
+    setGuardandoMapeo(true)
+    const res = await Promise.all(ids.map(id =>
+      supabase.from('items_contrato').update({ bom_item: mapeoCambios[id] || null }).eq('id', id)
+    ))
+    setGuardandoMapeo(false)
+    if (res.some(r => r.error)) { toast?.('Error guardando el mapeo', 'err'); return }
+    toast?.(`Mapeo guardado: ${ids.length} renglones`)
+    cargar(obraId)
+  }
 
   // Presupuesto agrupado por proveedor
   const grupos = useMemo(() => {
@@ -234,7 +266,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
       </SectionHeader>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-        {[['presupuesto', 'Presupuesto'], ['bom', 'BOM por elemento'], ['balance', 'Balance']].map(([k, l]) => (
+        {[['presupuesto', 'Presupuesto'], ['bom', 'BOM por elemento'], ['mapeo', 'Mapeo contrato'], ['balance', 'Balance']].map(([k, l]) => (
           <button key={k} onClick={() => setTab(k)} style={{
             padding: '8px 14px', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 13,
             border: `1px solid ${tab === k ? C.or : C.g3}`,
@@ -313,6 +345,63 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {!cargando && tab === 'mapeo' && bom.length === 0 && (
+        <Empty icon="🔗" title="Sin BOM cargado" desc="Importa primero el BOM de esta obra para poder mapear los renglones del contrato." />
+      )}
+
+      {!cargando && tab === 'mapeo' && bom.length > 0 && (
+        <div style={{ ...card, overflowX: 'auto' }}>
+          <div style={{ fontSize: 13, color: C.g7, marginBottom: 10 }}>
+            {itemsCont.filter(x => x.bom_item).length} de {itemsCont.length} renglones mapeados.
+            Los que queden en "Sin mapear" no entran al balance de despachos.
+          </div>
+          {itemsCont.length === 0 ? (
+            <Empty icon="📄" title="Sin renglones de contrato" desc="Esta obra no tiene contratos con ítems cargados." />
+          ) : (
+            <>
+              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <thead>
+                  <tr>
+                    <th style={thS}>Ref</th><th style={thS}>Descripción del contrato</th>
+                    <th style={thS}>Unidad</th>
+                    <th style={{ ...thS, textAlign: 'right' }}>Cant. contrato</th>
+                    <th style={thS}>Ítem del BOM</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...itemsCont].sort((a, b) => String(a.descripcion).localeCompare(String(b.descripcion), 'es')).map(it => {
+                    const valor = mapeoCambios[it.id] !== undefined ? mapeoCambios[it.id] : (it.bom_item || '')
+                    return (
+                      <tr key={it.id} style={mapeoCambios[it.id] !== undefined ? { background: C.orL } : undefined}>
+                        <td style={tdS}>{it.ref}</td>
+                        <td style={{ ...tdS, whiteSpace: 'normal' }}>{it.descripcion}</td>
+                        <td style={tdS}>{it.unidad}</td>
+                        <td style={{ ...tdS, textAlign: 'right' }}>{fmt(it.cantidad)}</td>
+                        <td style={tdS}>
+                          <select value={valor} disabled={!editable}
+                            onChange={e => setMapeoCambios(m => ({ ...m, [it.id]: e.target.value }))}
+                            style={{ fontSize: 13, padding: '4px 6px', borderRadius: 6, border: `1px solid ${C.g3}`, minWidth: 260 }}>
+                            <option value="">Sin mapear</option>
+                            {opcionesBom.map(([codigo, elem]) => (
+                              <option key={codigo} value={codigo}>{codigo} · {elem}</option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+              <div style={{ marginTop: 12, textAlign: 'right' }}>
+                <Btn onClick={guardarMapeo} disabled={guardandoMapeo || !editable || Object.keys(mapeoCambios).length === 0}>
+                  {guardandoMapeo ? 'Guardando…' : `Guardar mapeo (${Object.keys(mapeoCambios).length})`}
+                </Btn>
+              </div>
+            </>
+          )}
         </div>
       )}
 
