@@ -118,6 +118,14 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
 
   useEffect(() => { cargar(obraId) }, [obraId])
 
+  // Balance al día: recarga al abrir la pestaña Balance y al volver a la pestaña del navegador
+  useEffect(() => { if (tab === 'balance' && obraId) cargar(obraId) }, [tab])
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'visible' && obraId) cargar(obraId) }
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [obraId])
+
   // Ítems del BOM de la obra (uno por código), para el desplegable de mapeo
   const opcionesBom = useMemo(() => {
     const m = new Map()
