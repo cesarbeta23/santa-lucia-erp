@@ -1,14 +1,7 @@
--- Costos por obra pasa a ser por PROYECTO del ERP (no por la tabla obras, que comparte Gestión de Obras).
--- PENDIENTE de aplicar. Antes: verificar que proyectos.id sea text (si es uuid, cambiar el tipo de proyecto_id).
--- Paso 1 (DESTRUCTIVO, solo con aprobación): borrar lo cargado sobre obras.
-delete from obra_bom_elementos;
-delete from obra_presupuesto_materiales;
-
--- Paso 2: ligar a proyecto
-alter table obra_presupuesto_materiales drop column obra_id;
-alter table obra_presupuesto_materiales add column proyecto_id text not null references proyectos(id) on delete cascade;
-alter table obra_presupuesto_materiales add constraint obra_presupuesto_materiales_proy_mat_key unique (proyecto_id, material_id);
-
-alter table obra_bom_elementos drop column obra_id;
-alter table obra_bom_elementos add column proyecto_id text not null references proyectos(id) on delete cascade;
-alter table obra_bom_elementos add constraint obra_bom_elementos_proy_key unique (proyecto_id, item, elemento, material_id);
+-- Costos por obra pasa a ser por PROYECTO del ERP (proyectos.id es uuid).
+-- Paso A (no destructivo): agregar proyecto_id y llenarlo desde la obra de cada fila.
+alter table obra_presupuesto_materiales add column if not exists proyecto_id uuid references proyectos(id) on delete cascade;
+alter table obra_bom_elementos add column if not exists proyecto_id uuid references proyectos(id) on delete cascade;
+update obra_presupuesto_materiales p set proyecto_id = (select pr.id from proyectos pr where pr.obra_id = p.obra_id order by pr.id limit 1) where p.proyecto_id is null;
+update obra_bom_elementos b set proyecto_id = (select pr.id from proyectos pr where pr.obra_id = b.obra_id order by pr.id limit 1) where b.proyecto_id is null;
+-- Paso B (PENDIENTE, solo con aprobación tras revisar filas sin proyecto): borrar esas filas, poner NOT NULL, unique (proyecto_id, material_id) / (proyecto_id, item, elemento, material_id), y quitar obra_id.
