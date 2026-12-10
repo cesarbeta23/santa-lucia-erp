@@ -20,7 +20,7 @@ function parseLinea(line) {
   return out
 }
 
-function parseCSV(texto) {
+export function parseCSV(texto) {
   const lineas = texto.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim() !== '')
   const cab = parseLinea(lineas[0]).map(h => h.trim())
   return lineas.slice(1).map(l => {
@@ -34,7 +34,7 @@ const num = s => {
   return Number.isFinite(n) ? n : 0
 }
 
-const leerArchivo = f => new Promise((res, rej) => {
+export const leerArchivo = f => new Promise((res, rej) => {
   const r = new FileReader()
   r.onload = () => res(r.result)
   r.onerror = rej
