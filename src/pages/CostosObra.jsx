@@ -55,10 +55,10 @@ const thS = { ...tdS, background: C.g1, fontWeight: 600, textAlign: 'left', colo
 
 export default function CostosObra({ dbData, toast, puedeEditar }) {
   const obras = useMemo(
-    () => [...(dbData?.obras || [])].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')),
+    () => [...(dbData?.proyectos || [])].sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es')),
     [dbData]
   )
-  const [obraId, setObraId] = useState('')
+  const [proyId, setProyId] = useState('')
   const [tab, setTab] = useState('presupuesto')
   const [pres, setPres] = useState([])
   const [bom, setBom] = useState([])
@@ -73,23 +73,21 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
 
   const editable = puedeEditar ? puedeEditar('costos') : true
 
-  useEffect(() => { if (!obraId && obras.length) setObraId(obras[0].id) }, [obras, obraId])
+  useEffect(() => { if (!proyId && obras.length) setProyId(obras[0].id) }, [obras, proyId])
 
   async function cargar(id) {
     if (!id) return
     setCargando(true)
     const [p, b, rems] = await Promise.all([
-      supabase.from('obra_presupuesto_materiales').select('*, materiales(codigo,nombre,unidad,proveedor)').eq('obra_id', id),
-      supabase.from('obra_bom_elementos').select('*, materiales(codigo,nombre,unidad)').eq('obra_id', id).order('item'),
-      supabase.from('remisiones').select('id').eq('obra_id', id),
+      supabase.from('obra_presupuesto_materiales').select('*, materiales(codigo,nombre,unidad,proveedor)').eq('proyecto_id', id),
+      supabase.from('obra_bom_elementos').select('*, materiales(codigo,nombre,unidad)').eq('proyecto_id', id).order('item'),
+      supabase.from('remisiones').select('id').eq('proyecto_id', id),
     ])
     if (p.error || b.error || rems.error) toast?.('Error cargando Costos por obra', 'err')
     setPres(p.data || [])
     setBom(b.data || [])
     // Renglones de contrato de esta obra (por proyecto → contrato) para el mapeo al BOM
-    const proyIds = (dbData?.proyectos || [])
-      .filter(p => p.obra_id === id || (p.obras_ids || []).includes(id)).map(p => p.id)
-    const contIds = (dbData?.contratos || []).filter(c => proyIds.includes(c.proyecto_id) && c.tipo === 'suministro').map(c => c.id)
+    const contIds = contIdsAll
     const ics = contIds.length
       ? await supabase.from('items_contrato').select('id, contrato_id, ref, descripcion, unidad, cantidad, bom_item').in('contrato_id', contIds)
       : { data: [] }
@@ -116,7 +114,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
     setCargando(false)
   }
 
-  useEffect(() => { cargar(obraId) }, [obraId])
+  useEffect(() => { cargar(proyId) }, [proyId])
 
   // Ítems del BOM de la obra (uno por código), para el desplegable de mapeo
   const opcionesBom = useMemo(() => {
@@ -135,7 +133,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
     setGuardandoMapeo(false)
     if (res.some(r => r.error)) { toast?.('Error guardando el mapeo', 'err'); return }
     toast?.(`Mapeo guardado: ${ids.length} renglones`)
-    cargar(obraId)
+    cargar(proyId)
   }
 
   // Presupuesto agrupado por proveedor
@@ -185,7 +183,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
 
   async function importar() {
     if (!archPres || !archBom) { toast?.('Selecciona los dos CSV', 'err'); return }
-    if (!obraId) return
+    if (!proyId) return
     if (!confirm('Esto reemplaza el presupuesto y el BOM de esta obra (no toca los despachos). ¿Seguimos?')) return
     setImportando(true)
     try {
@@ -211,13 +209,13 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
       if (huerfanos.length) throw new Error('Códigos del BOM sin presupuesto: ' + huerfanos.join(', '))
 
       // 3. Reemplazo de presupuesto y BOM de la obra (nunca despachos)
-      const d1 = await supabase.from('obra_bom_elementos').delete().eq('obra_id', obraId)
+      const d1 = await supabase.from('obra_bom_elementos').delete().eq('proyecto_id', proyId)
       if (d1.error) throw d1.error
-      const d2 = await supabase.from('obra_presupuesto_materiales').delete().eq('obra_id', obraId)
+      const d2 = await supabase.from('obra_presupuesto_materiales').delete().eq('proyecto_id', proyId)
       if (d2.error) throw d2.error
 
       const rowsP = filasP.map(r => ({
-        obra_id: obraId,
+        proyecto_id: proyId,
         material_id: idPorCod[r.codigo_material],
         consumo_contrato: num(r.consumo_contrato),
         margen: num(r.margen),
@@ -230,7 +228,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
       }
 
       const rowsB = filasB.map(r => ({
-        obra_id: obraId,
+        proyecto_id: proyId,
         item: r.item,
         elemento: r.elemento,
         cantidad_contrato: num(r.cantidad_contrato),
@@ -246,7 +244,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
 
       toast?.(`Cargado: ${rowsP.length} materiales, ${rowsB.length} líneas de BOM`, 'ok')
       setArchPres(null); setArchBom(null)
-      await cargar(obraId)
+      await cargar(proyId)
     } catch (e) {
       toast?.('Error al importar: ' + (e.message || e), 'err')
     } finally {
@@ -254,13 +252,13 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
     }
   }
 
-  const obraSel = obras.find(o => o.id === obraId)
+  const obraSel = obras.find(o => o.id === proyId)
 
   return (
     <div>
       <SectionHeader title="Costos por obra">
         <div style={{ minWidth: 260 }}>
-          <Sel label="Obra" value={obraId} onChange={e => setObraId(e.target.value)}>
+          <Sel label="Obra" value={proyId} onChange={e => setProyId(e.target.value)}>
             {obras.map(o => <option key={o.id} value={o.id}>{o.nombre}</option>)}
           </Sel>
         </div>
