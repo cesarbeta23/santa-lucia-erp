@@ -78,10 +78,16 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
   async function cargar(id) {
     if (!id) return
     setCargando(true)
+    // Costeo total del proyecto: contratos de suministro de todas las torres del proyecto
+    const proyIdsAll = (dbData?.proyectos || [])
+      .filter(p => p.obra_id === id || (p.obras_ids || []).includes(id)).map(p => p.id)
+    const contIdsAll = (dbData?.contratos || []).filter(c => proyIdsAll.includes(c.proyecto_id) && c.tipo === 'suministro').map(c => c.id)
     const [p, b, rems] = await Promise.all([
       supabase.from('obra_presupuesto_materiales').select('*, materiales(codigo,nombre,unidad,proveedor)').eq('obra_id', id),
       supabase.from('obra_bom_elementos').select('*, materiales(codigo,nombre,unidad)').eq('obra_id', id).order('item'),
-      supabase.from('remisiones').select('id').eq('obra_id', id),
+      contIdsAll.length
+        ? supabase.from('remisiones').select('id').in('contrato_id', contIdsAll)
+        : Promise.resolve({ data: [] }),
     ])
     if (p.error || b.error || rems.error) toast?.('Error cargando Costos por obra', 'err')
     setPres(p.data || [])
