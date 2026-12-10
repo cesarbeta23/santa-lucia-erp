@@ -89,7 +89,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
     // Renglones de contrato de esta obra (por proyecto → contrato) para el mapeo al BOM
     const proyIds = (dbData?.proyectos || [])
       .filter(p => p.obra_id === id || (p.obras_ids || []).includes(id)).map(p => p.id)
-    const contIds = (dbData?.contratos || []).filter(c => proyIds.includes(c.proyecto_id)).map(c => c.id)
+    const contIds = (dbData?.contratos || []).filter(c => proyIds.includes(c.proyecto_id) && c.tipo === 'suministro').map(c => c.id)
     const ics = contIds.length
       ? await supabase.from('items_contrato').select('id, contrato_id, ref, descripcion, unidad, cantidad, bom_item').in('contrato_id', contIds)
       : { data: [] }
