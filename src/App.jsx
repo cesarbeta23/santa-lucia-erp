@@ -27,7 +27,7 @@ import Dashboard    from './pages/Dashboard.jsx'
 import Comercial    from './pages/Comercial.jsx'
 import Contratos    from './pages/Contratos.jsx'
 import Proyectos    from './pages/Proyectos.jsx'
-import Pedidos      from './pages/Pedidos.jsx'
+import CostosObra from './pages/CostosObra.jsx'
 import Produccion   from './pages/Produccion.jsx'
 import Despachos    from './pages/Despachos.jsx'
 import Facturacion  from './pages/Facturacion.jsx'
@@ -68,7 +68,7 @@ const MODULES = [
   {
     section: 'Operativo',
     items: [
-      { key: 'pedidos',      label: 'Pedidos',         icon: '📦', roles: [...TODOS_MENOS_FACT, 'produccion', 'almacen'] },
+      { key: 'costos',       label: 'Costos por obra', icon: '📦', roles: [...TODOS_MENOS_FACT, 'produccion', 'almacen'] },
       { key: 'produccion',   label: 'Producción',      icon: '🔨', roles: [...TODOS_MENOS_FACT, 'produccion', 'almacen'] },
       { key: 'despachos',    label: 'Despachos',       icon: '🚚', roles: [...TODOS_MENOS_FACT, 'produccion', 'almacen'] },
       // Producción y almacén entran a ver el avance por apartamento: necesitan saber qué
@@ -103,7 +103,7 @@ const SIN_PAGOS_INSTALADOR = ['produccion', 'almacen']
 
 // Módulos que el rol puede VER pero no modificar
 const SOLO_LECTURA = {
-  produccion: ['pedidos', 'instalacion'],
+  produccion: ['costos', 'instalacion'],
   almacen:    ['produccion', 'despachos', 'instalacion'],
 }
 
@@ -529,7 +529,7 @@ export default function App() {
     contratos:     <Contratos    {...shared} />,
     proyectos:     <Proyectos    {...shared} />,
     constructoras: <Constructoras {...shared} />,
-    pedidos:       <Pedidos      {...shared} />,
+    costos:        <CostosObra   {...shared} />,
     produccion:    <Produccion   {...shared} />,
     despachos:     <Despachos    {...shared} />,
     instalacion:   <Instalacion  {...shared} />,
