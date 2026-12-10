@@ -28,6 +28,7 @@ import Comercial    from './pages/Comercial.jsx'
 import Contratos    from './pages/Contratos.jsx'
 import Proyectos    from './pages/Proyectos.jsx'
 import CostosObra from './pages/CostosObra.jsx'
+import Utilidad from './pages/Utilidad.jsx'
 import Produccion   from './pages/Produccion.jsx'
 import Despachos    from './pages/Despachos.jsx'
 import Facturacion  from './pages/Facturacion.jsx'
@@ -82,6 +83,7 @@ const MODULES = [
     section: 'Financiero',
     items: [
       { key: 'facturacion',  label: 'Facturación',     icon: '💰', roles: CON_FACT, restricted: true },
+      { key: 'utilidad',     label: 'Utilidad',        icon: '📊', roles: CON_FACT },
     ],
   },
   {
@@ -530,6 +532,7 @@ export default function App() {
     proyectos:     <Proyectos    {...shared} />,
     constructoras: <Constructoras {...shared} />,
     costos:        <CostosObra   {...shared} />,
+    utilidad:      <Utilidad     {...shared} />,
     produccion:    <Produccion   {...shared} />,
     despachos:     <Despachos    {...shared} />,
     instalacion:   <Instalacion  {...shared} />,
