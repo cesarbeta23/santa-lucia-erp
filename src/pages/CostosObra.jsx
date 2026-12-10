@@ -47,6 +47,7 @@ const trozos = (xs, n = 200) => {
   return out
 }
 
+const cant = n => new Intl.NumberFormat("es-CO", { maximumFractionDigits: 2 }).format(n || 0)
 const pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0)
 
 const tdS = { padding: '6px 8px', borderBottom: `1px solid ${C.g2}`, fontSize: 13, whiteSpace: 'nowrap' }
@@ -336,7 +337,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
                 <tr key={b.id}>
                   <td style={tdS}>{b.item}</td>
                   <td style={tdS}>{b.elemento}</td>
-                  <td style={{ ...tdS, textAlign: 'right' }}>{fmt(b.cantidad_contrato)}</td>
+                  <td style={{ ...tdS, textAlign: 'right' }}>{cant(b.cantidad_contrato)}</td>
                   <td style={tdS}>{b.materiales?.codigo} · {b.materiales?.nombre}</td>
                   <td style={{ ...tdS, textAlign: 'right' }}>{Number(b.consumo_por_unidad).toLocaleString('es-CO', { maximumFractionDigits: 4 })}</td>
                   <td style={{ ...tdS, textAlign: 'right' }}>{Number(b.consumo_total).toLocaleString('es-CO', { maximumFractionDigits: 2 })}</td>
@@ -379,7 +380,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
                         <td style={tdS}>{it.ref}</td>
                         <td style={{ ...tdS, whiteSpace: 'normal' }}>{it.descripcion}</td>
                         <td style={tdS}>{it.unidad}</td>
-                        <td style={{ ...tdS, textAlign: 'right' }}>{fmt(it.cantidad)}</td>
+                        <td style={{ ...tdS, textAlign: 'right' }}>{cant(it.cantidad)}</td>
                         <td style={tdS}>
                           <select value={valor} disabled={!editable}
                             onChange={e => setMapeoCambios(m => ({ ...m, [it.id]: e.target.value }))}
@@ -422,9 +423,9 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
                   return (
                     <tr key={e.item}>
                       <td style={tdS}>{e.item}</td><td style={tdS}>{e.elemento}</td>
-                      <td style={{ ...tdS, textAlign: 'right' }}>{fmt(e.contratadas)}</td>
-                      <td style={{ ...tdS, textAlign: 'right' }}>{fmt(d)}</td>
-                      <td style={{ ...tdS, textAlign: 'right', color: e.contratadas - d < 0 ? C.rd : C.g7 }}>{fmt(e.contratadas - d)}</td>
+                      <td style={{ ...tdS, textAlign: 'right' }}>{cant(e.contratadas)}</td>
+                      <td style={{ ...tdS, textAlign: 'right' }}>{cant(d)}</td>
+                      <td style={{ ...tdS, textAlign: 'right', color: e.contratadas - d < 0 ? C.rd : C.g7 }}>{cant(e.contratadas - d)}</td>
                     </tr>
                   )
                 })}
@@ -432,7 +433,7 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
             </table>
             {despachos.sinMatch > 0 && (
               <div style={{ fontSize: 12, color: C.am, marginTop: 8 }}>
-                Hay {fmt(despachos.sinMatch)} unidades despachadas sin ítem de BOM que coincida (revisar bom_item del contrato).
+                Hay {cant(despachos.sinMatch)} unidades despachadas sin ítem de BOM que coincida (revisar bom_item del contrato).
               </div>
             )}
           </div>
@@ -454,9 +455,9 @@ export default function CostosObra({ dbData, toast, puedeEditar }) {
                     <td style={tdS}>{r.codigo}</td>
                     <td style={tdS}>{r.nombre}</td>
                     <td style={tdS}>{r.unidad}</td>
-                    <td style={{ ...tdS, textAlign: 'right' }}>{fmt(r.presupuesto)}</td>
-                    <td style={{ ...tdS, textAlign: 'right' }}>{fmt(r.despachado)}</td>
-                    <td style={{ ...tdS, textAlign: 'right' }}>{fmt(r.saldo)}</td>
+                    <td style={{ ...tdS, textAlign: 'right' }}>{cant(r.presupuesto)}</td>
+                    <td style={{ ...tdS, textAlign: 'right' }}>{cant(r.despachado)}</td>
+                    <td style={{ ...tdS, textAlign: 'right' }}>{cant(r.saldo)}</td>
                     <td style={{ ...tdS, textAlign: 'right' }}>{r.pct}%</td>
                     <td style={{ ...tdS, textAlign: 'right' }}>{fmt(r.costoDesp)}</td>
                   </tr>
@@ -482,7 +483,7 @@ function FilasProveedor({ prov, filas }) {
           <td style={tdS}>{r.materiales?.unidad}</td>
           <td style={{ ...tdS, textAlign: 'right' }}>{Number(r.consumo_contrato).toLocaleString('es-CO', { maximumFractionDigits: 2 })}</td>
           <td style={{ ...tdS, textAlign: 'right' }}>{Number(r.margen).toFixed(2)}</td>
-          <td style={{ ...tdS, textAlign: 'right' }}>{fmt(r.cantidad_presupuesto)}</td>
+          <td style={{ ...tdS, textAlign: 'right' }}>{cant(r.cantidad_presupuesto)}</td>
           <td style={{ ...tdS, textAlign: 'right' }}>{fmt(r.costo_unitario)}</td>
           <td style={{ ...tdS, textAlign: 'right' }}>{fmt(r.costo_total)}</td>
         </tr>
